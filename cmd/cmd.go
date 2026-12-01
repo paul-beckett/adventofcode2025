@@ -5,12 +5,14 @@ import (
 	"aoc2025/cmd/aoc2016"
 	"aoc2025/cmd/aoc2024"
 	"aoc2025/cmd/aoc2025"
+	"aoc2025/cmd/aoc2026"
 	"fmt"
 
 	"github.com/spf13/cobra"
 )
 
 var subCommands = []*cobra.Command{
+	aoc2026.NewCommand(),
 	aoc2025.NewCommand(),
 	aoc2024.NewCommand(),
 	aoc2015.NewCommand(),
