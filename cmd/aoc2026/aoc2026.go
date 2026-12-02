@@ -2,6 +2,7 @@ package aoc2026
 
 import (
 	"aoc2025/cmd/aoc2026/day01"
+	"aoc2025/cmd/aoc2026/day02"
 	"fmt"
 
 	"github.com/spf13/cobra"
@@ -9,6 +10,7 @@ import (
 
 var subCommands = []*cobra.Command{
 	day01.NewCommand(),
+	day02.NewCommand(),
 }
 
 func NewCommand() *cobra.Command {

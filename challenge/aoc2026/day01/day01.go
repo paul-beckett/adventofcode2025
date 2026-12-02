@@ -18,6 +18,7 @@ func NewDay01(data []string) *Day01 {
 	return &Day01{data: ints}
 }
 
+// Part1 frequency count, then sort highest first
 func (d *Day01) Part1() (int, error) {
 	descending := func(a, b int) int { return cmp.Compare(b, a) }
 	return solve(d.data, descending), nil
@@ -47,6 +48,7 @@ func solve(data []int, compareF func(a, b int) int) int {
 	return total
 }
 
+// Part2 frequency count, then sort lowest first
 func (d *Day01) Part2() (int, error) {
 	ascending := func(a, b int) int { return cmp.Compare(a, b) }
 	return solve(d.data, ascending), nil
