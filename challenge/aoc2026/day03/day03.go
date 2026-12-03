@@ -2,56 +2,57 @@ package day03
 
 import (
 	"aoc2025/internal/math"
-	"errors"
 )
 
 const corner = '#'
 
 type Day03 struct {
-	data []string
+	corners map[math.Vector2]bool
 }
 
 func NewDay03(data []string) *Day03 {
-	return &Day03{data: data}
-}
-
-type square struct {
-	topLeft     math.Vector2
-	bottomRight math.Vector2
-}
-
-func squares(data []string) []square {
-	var s []square
-	for y1 := range len(data) - 1 {
-		for x1 := range len(data[y1]) - 1 {
-			if data[y1][x1] != corner {
-				continue
-			}
-
-			for x2 := x1 + 1; x2 < len(data[y1]); x2++ {
-				if data[y1][x2] != corner {
-					continue
-				}
-				y2 := y1 + x2 - x1
-				if y2 >= len(data) {
-					break
-				}
-				if data[y2][x1] == corner && data[y2][x2] == corner {
-					s = append(s, square{
-						topLeft:     math.Vector2{X: x1, Y: y1},
-						bottomRight: math.Vector2{X: x2, Y: y2},
-					})
-				}
+	corners := make(map[math.Vector2]bool)
+	for y, line := range data {
+		for x, c := range line {
+			if c == corner {
+				corners[math.Vector2{X: x, Y: y}] = true
 			}
 		}
 	}
-	return s
+	return &Day03{corners: corners}
+}
+
+// countSquares counts the number of times co-ords p,q,r, and s form a square
+func countSquares(corners map[math.Vector2]bool, selector func(p, q math.Vector2) bool) int {
+	count := 0
+	for p := range corners {
+		for q := range corners {
+			if !selector(p, q) {
+				continue
+			}
+			dx := q.X - p.X
+			dy := q.Y - p.Y
+			r := math.Vector2{X: p.X - dy, Y: p.Y + dx}
+			s := math.Vector2{X: q.X - dy, Y: q.Y + dx}
+			if corners[r] && corners[s] {
+				count++
+			}
+		}
+	}
+	return count
 }
 
 func (d *Day03) Part1() (int, error) {
-	return len(squares(d.data)), nil
+	sameRow := func(p, q math.Vector2) bool {
+		return p.X < q.X && p.Y == q.Y
+	}
+
+	return countSquares(d.corners, sameRow), nil
 }
 
 func (d *Day03) Part2() (int, error) {
-	return 0, errors.ErrUnsupported
+	offset := func(p, q math.Vector2) bool {
+		return p.X < q.X && p.Y <= q.Y
+	}
+	return countSquares(d.corners, offset), nil
 }
