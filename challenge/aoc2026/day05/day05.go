@@ -73,6 +73,7 @@ func NewDay05(data []string) *Day05 {
 	return &Day05{instructions: instructions}
 }
 
+// Part1 is a BFS with max distance of 3
 func (d *Day05) Part1() (int, error) {
 	queue := []int{0}
 	visited := make(map[int]bool)
@@ -84,6 +85,7 @@ func (d *Day05) Part1() (int, error) {
 	return sum(visited), nil
 }
 
+// Part2 is a BFS that keeps going until no new numbers left (<=9999)
 func (d *Day05) Part2() (int, error) {
 	queue := []int{0}
 	visited := make(map[int]bool)
