@@ -39,11 +39,13 @@ Password length: 8`,
 func TestPart2(t *testing.T) {
 	var testCases = map[string]struct {
 		data string
-		want int
+		want string
 	}{
 		"example1": {
-			data: ``,
-			want: -1,
+			data: `Seed: abcde
+Password start: 60
+Password length: 8`,
+			want: "edebcaac",
 		},
 	}
 
