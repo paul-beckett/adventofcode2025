@@ -2,7 +2,7 @@ package day10
 
 import (
 	"aoc2025/internal/math"
-	"errors"
+	"maps"
 	"unicode"
 )
 
@@ -57,42 +57,96 @@ var directions = []math.Vector2{
 	{0, -1}, {1, 0}, {0, 1}, {-1, 0},
 }
 
+// Part1 is a simple bfs for each robot to reach its goal
 func (d *Day10) Part1() (int, error) {
 	total := 1
 	for _, r := range d.regions {
-		count := 0
+		steps := 0
+		costs, _ := d.costsFromGoals(r)
 		for robot := range r.robots {
-			count += d.countStepsToNearestShelter(robot, r)
+			steps += costs[robot]
 		}
-		total *= count
+		total *= steps
 	}
 	return total, nil
 }
 
-func (d *Day10) countStepsToNearestShelter(robot math.Vector2, region region) int {
-	count := 0
-	queue := []math.Vector2{robot}
-	visited := map[math.Vector2]bool{robot: true}
+type robotPair struct {
+	robot math.Vector2
+	goal  math.Vector2
+}
+
+// costsFromGoals expands a bfs from each goal, storing the cost to each reachable node
+// It also pairs the robot with its goal
+func (d *Day10) costsFromGoals(r region) (map[math.Vector2]int, []robotPair) {
+	costs := make(map[math.Vector2]int)
+	var pairs []robotPair
+	for goal := range r.shelters {
+		goalCosts, robot := d.costsFromGoal(r, goal)
+		maps.Copy(costs, goalCosts)
+		pairs = append(pairs, robotPair{
+			robot: robot,
+			goal:  goal,
+		})
+	}
+	return costs, pairs
+}
+
+func (d *Day10) costsFromGoal(r region, goal math.Vector2) (map[math.Vector2]int, math.Vector2) {
+	dist := 0
+	queue := []math.Vector2{goal}
+	visited := vectorSet{goal: true}
+	costs := make(map[math.Vector2]int)
+	var robot math.Vector2
 	for len(queue) > 0 {
 		var next []math.Vector2
 		for _, v := range queue {
-			if region.shelters[v] {
-				return count
+			costs[v] = dist
+			if r.robots[v] {
+				robot = v
 			}
 			for _, dir := range directions {
 				pos := v.Add(dir)
-				if region.grid[pos] && !visited[pos] {
+				if r.grid[pos] && !visited[pos] {
 					visited[pos] = true
 					next = append(next, pos)
 				}
 			}
 		}
-		count++
+		dist++
 		queue = next
 	}
-	return count
+	return costs, robot
 }
 
+// Part2 uses an a-star search that treats each regions robots as a single robotGroup
 func (d *Day10) Part2() (int, error) {
-	return 0, errors.ErrUnsupported
+	total := 1
+	for _, r := range d.regions {
+		total *= d.solveRegion(r)
+	}
+	return total, nil
+}
+
+func (d *Day10) solveRegion(r region) int {
+	states := make(map[nodeID]robotGroup)
+	costs, pairs := d.costsFromGoals(r)
+	var robots robotGroup
+	var shelters robotGroup
+	for _, pair := range pairs {
+		robots = append(robots, pair.robot)
+		shelters = append(shelters, pair.goal)
+	}
+	start := robots.key()
+	goal := shelters.key()
+	states[start] = robots
+	states[goal] = shelters
+
+	graph := robotGroupGraph{
+		Grid:   r.grid,
+		States: states,
+		Costs:  costs,
+	}
+	path := graph.findPath(start, goal)
+	return len(path) - 1
 }
