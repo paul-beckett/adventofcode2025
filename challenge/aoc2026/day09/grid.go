@@ -70,6 +70,20 @@ func (g grid) findUnresolved() (int, int, bool) {
 	return -1, -1, false
 }
 
+func (g grid) findResolved() (int, int, bool) {
+	for y := range g {
+		for x, c := range g[y] {
+			if c.IsResolved() {
+				return x, y, true
+			}
+		}
+	}
+	return -1, -1, false
+}
+
+// solve finds each unresolved trace in turn and tries traces in turn.
+// The trace is checked for validity to ensure the trace is possible with neighbour traces (including only partially solved).
+// If the trace joins 2 resolved traces, and it's not the last trace to be resolved, then walks the path to check it does not create a loop.
 func (g grid) solve() bool {
 	x, y, found := g.findUnresolved()
 	if !found {
@@ -77,9 +91,9 @@ func (g grid) solve() bool {
 	}
 	c := g.cellAt(x, y)
 	for _, opt := range allCells {
-		if c.Has(opt) && g.isValid(opt, x, y) {
+		if c.Has(opt) {
 			g[y][x] = opt
-			if g.solve() {
+			if g.cellValid(opt, x, y) && g.solve() {
 				return true
 			}
 			g[y][x] = c
@@ -89,14 +103,59 @@ func (g grid) solve() bool {
 	return false
 }
 
-func (g grid) isValid(c cell, x, y int) bool {
+func (g grid) cellValid(c cell, x, y int) bool {
 	for _, check := range connChecks {
 		other := g.cellAt(x+check.dir.X, y+check.dir.Y)
-		if c.Has(check.curr) != other.Has(check.next) {
+		if other.IsResolved() && c.Has(check.curr) != other.Has(check.next) {
 			return false
 		}
 	}
-	return true
+	for _, n := range c.Connects() {
+		if !g.cellAt(x+n.X, y+n.Y).IsResolved() {
+			return true
+		}
+	}
+	_, _, found := g.findUnresolved()
+
+	return !found || !g.hasLoop(c, math.Vector2{X: x, Y: y})
+}
+
+func (g grid) hasLoop(c cell, start math.Vector2) bool {
+	next := func(from math.Vector2, to math.Vector2) math.Vector2 {
+		c := g.cellAt(to.X, to.Y)
+		for _, n := range c.Connects() {
+			neighbour := to.Add(n)
+			if neighbour != from {
+				return neighbour
+			}
+		}
+		panic("not found")
+	}
+
+	type segment struct {
+		prev math.Vector2
+		curr math.Vector2
+	}
+	visited := map[math.Vector2]bool{start: true}
+	var queue []segment
+	for _, v := range c.Connects() {
+		queue = append(queue, segment{prev: start, curr: start.Add(v)})
+	}
+
+	for len(queue) > 0 {
+		curr := queue[0]
+		queue = queue[1:]
+		if !g.cellAt(curr.curr.X, curr.curr.Y).IsResolved() {
+			return false
+		}
+		n := next(curr.prev, curr.curr)
+		if visited[n] {
+			return true
+		}
+		visited[n] = true
+		queue = append(queue, segment{prev: curr.curr, curr: n})
+	}
+	return false
 }
 
 type connCheck struct {

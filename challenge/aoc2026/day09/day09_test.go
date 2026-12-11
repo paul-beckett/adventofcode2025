@@ -73,6 +73,12 @@ L-J#LJ`,
 			want: 662985,
 		},
 		"example2": {
+			data: `F-7
+|#|
+L-J`,
+			want: 50104,
+		},
+		"example3": {
 			data: `F7F-.....7
 |||F..|L..
 ..||FJL-..

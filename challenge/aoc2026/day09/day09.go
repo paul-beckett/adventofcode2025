@@ -22,6 +22,6 @@ func (d *Day09) Part1() (int, error) {
 
 func (d *Day09) Part2() (int, error) {
 	d.cells.resolveKnown()
-	//d.cells.solve()
+	d.cells.solve()
 	return d.cells.printTime(), nil
 }
